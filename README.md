@@ -29,7 +29,7 @@ npm start
 Open http://localhost:3000/index.html
 
 Demo:
-1. Farmer account: Connect, Create product (ID shows in the status line).
+1. Farmer account:  Connect, Create product (ID shows in the status line).
 2. Transporter: add a step.
 3. Factory: add a step, a certification, a quality test.
 4. Retailer: add an "In store" step.
