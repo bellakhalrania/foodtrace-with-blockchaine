@@ -1,0 +1,11 @@
+{
+  "name": "foodtrace",
+  "version": "1.0.0",
+  "description": "Food traceability DApp (Truffle + Ganache + MetaMask)",
+  "scripts": {
+    "compile": "truffle compile",
+    "migrate": "truffle migrate --reset",
+    "test": "truffle test",
+    "start": "node server.js"
+  }
+}

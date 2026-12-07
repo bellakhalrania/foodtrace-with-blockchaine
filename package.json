@@ -1,0 +1,12 @@
+{
+  "name": "foodtrace",
+  "version": "1.0.0",
+  "description": "Food traceability DApp (Truffle + Ganache + MetaMask)",
+  "scripts": {
+    "compile": "truffle compile",
+    "migrate": "truffle migrate --reset",
+    "test": "truffle test",
+    "start": "lite-server --baseDir=src --port=3000"
+  },
+  "devDependencies": { "lite-server": "^2.6.1" }
+}

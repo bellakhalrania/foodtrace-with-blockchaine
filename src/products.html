@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>All Products - FoodTrace</title>
+<link rel="stylesheet" href="style.css">
+<script src="https://cdn.jsdelivr.net/npm/web3@1.10.0/dist/web3.min.js"></script>
+<script src="qrcode.min.js"></script></head>
+<body>
+<div id="top"></div>
+<div class="wrap">
+  <section class="hero">
+    <span class="tag">Public catalogue</span>
+    <h1>All products</h1>
+    <p id="count">Loading from blockchain...</p>
+    <input id="search" placeholder="Search by name, origin or ID..." oninput="filterCards()" style="max-width:420px;border-radius:999px">
+  </section>
+  <h2 class="sec">Products <button class="btn ghost noprint" onclick="window.print()">Print QR codes</button></h2>
+  <div class="cards" id="grid"></div>
+</div>
+<div id="foot"></div>
+<script src="layout.js"></script>
+<script src="config.js"></script>
+<script>
+const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[c]));
+const short = (a) => a.slice(0, 6) + "..." + a.slice(-4);
+const imgSrc = (u) => { if (!u) return ""; if (u.startsWith("ipfs://")) return "https://ipfs.io/ipfs/" + u.slice(7);
+  return /^(https?:\/\/|images\/)/.test(u) ? u : ""; };
+
+(async () => {
+  const grid = document.getElementById("grid");
+  try {
+    if (typeof QRCode === "undefined") throw new Error("qrcode.min.js not found in src/");
+    const web3 = new Web3(CONFIG.RPC_URL);
+    const art = await (await fetch("FoodTrace.json")).json();
+    const c = new web3.eth.Contract(art.abi, CONFIG.CONTRACT_ADDRESS);
+    const n = Number(await c.methods.productCount().call());
+    document.getElementById("count").innerText = n + " product(s) recorded on the blockchain";
+    if (n === 0) { grid.innerHTML = "<p>No products yet.</p>"; return; }
+    const products = await Promise.all(Array.from({ length: n }, (_, i) => c.methods.getProduct(i + 1).call()));
+    products.forEach((p, idx) => {
+      const id = idx + 1, url = `${CONFIG.CONSUMER_URL}?id=${id}`, img = imgSrc(p.imageUrl);
+      const card = document.createElement("div");
+      card.className = "card center";
+      card.dataset.search = [id, p.name, p.origin, p.harvestDate].join(" ").toLowerCase();
+      card.innerHTML = (img ? `<img class="pimg" src="${esc(img)}" alt="${esc(p.name)}">` : `<div class="pimg">🌿</div>`) +
+        `<h3 style="justify-content:center;margin:12px 0 4px">${esc(p.name)} <span class="badge">#${id}</span></h3>
+         <p class="mut" style="margin:0 0 8px;font-size:14px">📍 ${esc(p.origin)} &middot; 🗓 ${esc(p.harvestDate)}<br>👨‍🌾 ${esc(short(p.farmer))}</p>
+         <canvas></canvas><div class="noprint"></div>`;
+      document.getElementById("grid").appendChild(card);
+      const canvas = card.querySelector("canvas");
+      QRCode.toCanvas(canvas, url, { width: 170 }, (e) => e && console.error(e));
+      const box = card.querySelector(".noprint");
+      const view = document.createElement("a"); view.className = "btn"; view.href = url; view.target = "_blank"; view.textContent = "View trace";
+      const dl = document.createElement("a"); dl.className = "btn ghost"; dl.style.marginLeft = "6px"; dl.textContent = "Download QR";
+      dl.download = `product-${id}-qr.png`; dl.href = "#"; dl.onclick = () => { dl.href = canvas.toDataURL("image/png"); };
+      box.append(view, dl);
+    });
+  } catch (e) {
+    console.error(e);
+    grid.innerHTML = "<p>Could not load products: " + esc(e.message) + "<br><small>Check CONTRACT_ADDRESS / RPC_URL in config.js and that Ganache is running.</small></p>";
+  }
+})();
+function filterCards() {
+  const q = document.getElementById("search").value.trim().toLowerCase();
+  document.querySelectorAll("#grid .card").forEach((el) => { el.style.display = el.dataset.search.includes(q) ? "" : "none"; });
+}
+</script>
+</body></html>

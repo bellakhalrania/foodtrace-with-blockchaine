@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html>
+<head><meta charset="utf-8"><title>FoodTrace - Producers</title>
+<script src="https://cdn.jsdelivr.net/npm/web3@1.10.0/dist/web3.min.js"></script>
+<script src="qrcode.min.js"></script>
+<style>
+  body{font-family:sans-serif;max-width:700px;margin:30px auto;padding:0 15px}
+  fieldset{margin:15px 0;padding:12px} input{display:block;margin:6px 0;width:100%;padding:6px;box-sizing:border-box}
+  #status{font-weight:bold}
+</style></head>
+<body>
+<h1>FoodTrace - Producer Dashboard</h1>
+<button onclick="connect()">Connect MetaMask</button> <span id="acc"></span>
+<p id="roleInfo"></p>
+<p><a href="products.html">View all products and QR codes</a></p>
+
+<fieldset><legend>Farmer: create product</legend>
+  <input id="pName" placeholder="Name (Organic Tomatoes)">
+  <input id="pOrigin" placeholder="Origin (Nabeul, Tunisia)">
+  <input id="pDate" placeholder="Harvest date (2026-12-01)">
+  <label>Product picture:</label>
+  <input type="file" id="pFile" accept="image/png,image/jpeg,image/gif,image/webp">
+  <button type="button" onclick="importImage()">Import picture</button>
+  <img id="pPreview" alt="" style="display:none;max-width:160px;margin:8px 0;border-radius:8px">
+  <input id="pImg" placeholder="Image path (filled automatically after Import)" readonly>
+  <button onclick="createProduct()">Create</button>
+</fieldset>
+
+<fieldset><legend>Transporter / Factory / Retailer: add step</legend>
+  <input id="sId" placeholder="Product ID">
+  <input id="sDesc" placeholder="Description (Transport, Processing, In store)">
+  <input id="sData" placeholder="Data (Temp 6C, route Nabeul-Tunis)">
+  <button onclick="addStep()">Add step</button>
+</fieldset>
+
+<fieldset><legend>Farmer / Factory: add certification</legend>
+  <input id="cId" placeholder="Product ID">
+  <input id="cName" placeholder="Certification (Organic)">
+  <input id="cIssuer" placeholder="Issuer (Ecocert)">
+  <input id="cHash" placeholder="IPFS hash (optional)">
+  <button onclick="addCert()">Add certification</button>
+</fieldset>
+
+<fieldset><legend>Factory / Retailer: add quality test</legend>
+  <input id="tId" placeholder="Product ID">
+  <input id="tName" placeholder="Test (Pesticides)">
+  <input id="tRes" placeholder="Result (PASS)">
+  <button onclick="addTest()">Add test</button>
+</fieldset>
+
+<fieldset id="qrBox"><legend>Generate consumer QR code</legend>
+  <input id="qId" placeholder="Product ID">
+  <button onclick="makeQR()">Generate QR</button><br>
+  <canvas id="qr"></canvas>
+  <p id="qrLink"></p>
+</fieldset>
+
+<p id="status"></p>
+<script src="config.js"></script>
+<script src="app.js"></script>
+</body></html>

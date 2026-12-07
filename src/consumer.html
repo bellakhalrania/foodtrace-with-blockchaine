@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Product Trace - FoodTrace</title>
+<link rel="stylesheet" href="style.css">
+<script src="https://cdn.jsdelivr.net/npm/web3@1.10.0/dist/web3.min.js"></script></head>
+<body>
+<div id="top"></div>
+<div class="wrap" style="max-width:640px">
+  <div id="out" style="margin-top:16px">Loading from blockchain...</div>
+</div>
+<div id="foot"></div>
+<script src="layout.js"></script>
+<script src="config.js"></script>
+<script>
+const ROLES = ["None","Farmer","Transporter","Factory","Retailer"];
+const ICONS = ["", "👨‍🌾", "🚚", "🏭", "🏪"];
+const fmt = (t) => new Date(Number(t) * 1000).toLocaleString();
+const short = (a) => a.slice(0, 6) + "..." + a.slice(-4);
+const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[c]));
+const imgSrc = (u) => { if (!u) return ""; if (u.startsWith("ipfs://")) return "https://ipfs.io/ipfs/" + u.slice(7);
+  return /^(https?:\/\/|images\/)/.test(u) ? u : ""; };
+
+(async () => {
+  const out = document.getElementById("out");
+  const id = new URLSearchParams(location.search).get("id");
+  if (!id) {
+    out.innerHTML = `<div class="card"><h3>Enter a product ID</h3><input id="pid" placeholder="Product ID">
+      <button class="btn" onclick="location.href='?id='+encodeURIComponent(document.getElementById('pid').value)">Show</button></div>`;
+    return;
+  }
+  try {
+    const web3 = new Web3(CONFIG.RPC_URL);
+    const art = await (await fetch("FoodTrace.json")).json();
+    const c = new web3.eth.Contract(art.abi, CONFIG.CONTRACT_ADDRESS);
+    const [p, steps, certs, tests] = await Promise.all([
+      c.methods.getProduct(id).call(), c.methods.getSteps(id).call(),
+      c.methods.getCertifications(id).call(), c.methods.getQualityTests(id).call()]);
+    const img = imgSrc(p.imageUrl);
+    out.innerHTML = `
+      <div class="card" style="padding:0;overflow:hidden">
+        ${img ? `<img class="pimg" style="height:230px;border-radius:0" src="${esc(img)}" alt="${esc(p.name)}">` : `<div class="pimg" style="height:230px;border-radius:0">🌿</div>`}
+        <div style="padding:16px"><h2 style="margin:0 0 8px">${esc(p.name)}</h2>
+          <span class="badge">✔ Verified on blockchain</span>
+          <div class="chips" style="margin-top:12px"><div class="chip">📍 ${esc(p.origin)}</div>
+            <div class="chip">🗓 ${esc(p.harvestDate)}</div><div class="chip">👨‍🌾 ${esc(short(p.farmer))}</div></div></div></div>
+      <h2 class="sec">🏅 Certifications</h2><div class="card">
+        ${certs.map(x => `<p style="margin:6px 0"><b>${esc(x.name)}</b> <small>by ${esc(x.issuer)} &middot; ${esc(fmt(x.timestamp))}</small></p>`).join("") || "<p class='mut'>None</p>"}</div>
+      <h2 class="sec">🧪 Quality tests</h2><div class="card">
+        ${tests.map(x => `<p style="margin:6px 0">${esc(x.testName)}: <span class="badge">${esc(x.result)}</span> <small>${esc(fmt(x.timestamp))}</small></p>`).join("") || "<p class='mut'>None</p>"}</div>
+      <h2 class="sec">🚚 Journey</h2><div class="card">
+        ${steps.map(s => `<div class="st"><b>${ICONS[Number(s.role)]} ${esc(ROLES[Number(s.role)])}: ${esc(s.description)}</b><br>
+          ${esc(s.data)}<br><small>${esc(fmt(s.timestamp))} &middot; ${esc(short(s.actor))}</small></div>`).join("")}</div>`;
+  } catch (e) {
+    console.error(e);
+    out.innerHTML = "<div class='card'>Product not found or network unreachable.</div>";
+  }
+})();
+</script>
+</body></html>
